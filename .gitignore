@@ -6,3 +6,10 @@ inputs/*
 !inputs/.gitkeep
 __pycache__/
 *.pyc
+
+# Local AI-assistant and editor-agent files: never committed
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+.mcp.json
