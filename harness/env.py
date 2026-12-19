@@ -16,12 +16,7 @@ import json
  
 from env.env import TradingEnv
 from env.tools import TOOL_NAMES as ENV_TOOL_NAMES
-from env.verifier import verify
- 
-try:
-    from env.verifier import verify_detailed
-except ImportError:                     # only used for extra diagnostics
-    verify_detailed = None
+from env.verifier import verify_detailed
  
 from .tasks import build_task
  
@@ -156,10 +151,8 @@ class Env:
         """
         config = self.task.config
         portfolio = self._env.get_portfolio()               # read-only, not logged, no step
-        out = {"total": round(float(verify(config, self.log, portfolio)), 4)}
-        if verify_detailed is not None:
-            detail = verify_detailed(config, self.log, portfolio)
-            out["criteria_passed"] = f"{sum(c['passed'] for c in detail['criteria'])}/{len(detail['criteria'])}"
-            out["metrics"] = detail["metrics"]
-        return out
+        detail = verify_detailed(config, self.log, portfolio)   # verify() is this reward as a float
+        return {"total": round(float(detail["reward"]), 4),
+                "criteria_passed": f"{sum(c['passed'] for c in detail['criteria'])}/{len(detail['criteria'])}",
+                "metrics": detail["metrics"]}
  

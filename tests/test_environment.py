@@ -218,6 +218,30 @@ class VerifierTests(unittest.TestCase):
     def test_reference_uses_the_engine_slippage_constant(self):
         self.assertIs(reference.BASE_SLIPPAGE_BPS, BASE_SLIPPAGE_BPS)
 
+    def test_score_matches_verify(self):
+        # Env.score() runs the verifier once; its total must be verify()'s reward.
+        for task_id, actions in (("demo_task", []),
+                                 ("t1_block_buy_500", [("submit_order", {"side": "buy", "quantity": 500, "price": None})])):
+            env = Env()
+            env.reset(task_id)
+            for name, args in actions:
+                env.step(name, args)
+            env.finalize()
+            out = env.score()
+            self.assertEqual(out["total"], verify(env.task.config, env.log, env._env.get_portfolio()))
+            self.assertIn("criteria_passed", out)
+            self.assertIn("metrics", out)
+
+    def test_demo_oracle_holds_for_any_seed(self):
+        # Every level holds >= 100 shares, so the one 100-share market buy never walks
+        # the book, whichever seed SEED_OVERRIDE picks.
+        for seed in range(100):
+            env = Env()
+            env.reset("demo_task", seed)
+            run_oracle(env, env.task)
+            env.finalize()
+            self.assertEqual(env.score()["total"], 1.0, seed)
+
 
 class HarnessTests(unittest.TestCase):
     def test_mock_solver_and_idle_episodes(self):

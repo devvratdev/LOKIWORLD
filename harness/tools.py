@@ -19,7 +19,6 @@ FINISH_TOOL = {
  
 TOOLS = [*ENV_TOOLS, FINISH_TOOL]
 SPECS = {t["function"]["name"]: t["function"]["parameters"] for t in TOOLS}
-TOOL_NAMES = list(SPECS)
  
  
 def tools_for(task):

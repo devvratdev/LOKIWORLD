@@ -10,10 +10,11 @@ Order of events:
  
 MODE=full runs TASK_ID; MODE=all runs every task in turn; MODE=baselines stops after the checks.
  
-The trading environment runs inside this process (env/env.py), so there is no sandbox
-service to wait for. Each task in env/tasks.json carries its own seed, which is passed to
-TradingEnv.reset(seed). SEED_OVERRIDE (optional) replaces it for every task; leave it unset
-for the thresholds in tasks.json to stay calibrated.
+The trading environment runs inside this process (env/env.py); no harness code calls the
+template's sandbox service (docker-compose still starts it and waits for its health check).
+Each task in env/tasks.json carries its own seed, which is passed to TradingEnv.reset(seed).
+SEED_OVERRIDE (optional) replaces it for every task; leave it unset for the thresholds in
+tasks.json to stay calibrated.
 """
 import hashlib
 import json

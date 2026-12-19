@@ -8,7 +8,7 @@ environment (setup actions already executed). The function dispatches on
  
 Plans (all taken from the ``reference`` notes in ``tasks.json``):
  
-* ``demo_task``                      one market buy of 100 (best ask holds 220).
+* ``demo_task``                      one market buy of 100 (every level holds >= 100).
 * ``t1_block_buy_500``               one limit order per book level.
 * ``t1_limit_discipline_buy_800``    one limit order per book level.
 * ``t2_inventory_capped_churn``      buy 400, sell 400, buy 100, sell 100,
@@ -103,7 +103,8 @@ def _trade_per_level(runner: _Runner, side: str, quantity: int) -> int:
 # Per-task plans
 # --------------------------------------------------------------------------- #
 def _demo_task(runner: _Runner) -> None:
-    # The best ask holds 220 shares, so a single market order stays on level 1.
+    # Every book level holds at least 100 shares (LEVEL_QTY_RANGE in env.py), so a
+    # 100-share market order always fills on level 1, whatever the seed.
     runner.best_level("buy")  # inspect the book first (read-only, free)
     runner.order("buy", 100, None)
  

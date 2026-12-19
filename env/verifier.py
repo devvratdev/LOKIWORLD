@@ -41,15 +41,16 @@ Reward design
     - missed "progress" criteria (>=, >, ==)-> proportional to progress made
   The reward is ``0.8 * weighted_mean(scores) * completion`` where
   ``completion`` is the mean score of the primary objectives (fill quantity,
-  final holdings, traded volume). Any failed run is therefore capped at 0.8,
-  a run that finishes the job but breaches a budget lands in roughly 0.5-0.8,
-  and a run that fails a primary objective is capped at 0.5.
+  final holdings, traded volume). Primaries weigh 2, constraints 1. Any failed
+  run is therefore capped at 0.8, and a run that fails a primary objective is
+  capped at 0.5. A run that meets every primary but breaches budgets scores at
+  least ``0.8 * 2P / (2P + C)`` (P primaries, C constraints): 0.32 to 0.46 for
+  the shipped tasks, rising towards 0.8 the closer it stays to its budgets.
 """
  
 from __future__ import annotations
  
 import json
-import random
 from typing import Any, Dict, List, Optional, Tuple
  
 # --------------------------------------------------------------------------- #
@@ -240,7 +241,6 @@ def _replay_arrival_mid(seed: Any) -> Optional[float]:
     """Recompute the post-reset mid by replaying the seed through TradingEnv."""
     if not isinstance(seed, int) or isinstance(seed, bool):
         return None
-    saved_state = random.getstate()
     try:
         try:  # local import: the verifier works without it
             from env.env import TradingEnv  # imported as part of the env package
@@ -251,8 +251,6 @@ def _replay_arrival_mid(seed: Any) -> Optional[float]:
         return _book_mid(reset["state"]["order_book"])
     except Exception:  # noqa: BLE001 - any failure just means "fall back"
         return None
-    finally:
-        random.setstate(saved_state)
  
  
 # --------------------------------------------------------------------------- #
