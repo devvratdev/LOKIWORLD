@@ -256,7 +256,7 @@ class TradingEnv:
         }
  
     def cancel_order(self, order_id: int) -> Dict[str, Any]:
-        """Cancel a resting limit order (placeholder implementation)."""
+        """Cancel a resting limit order by id; returns success=False if it is not resting."""
         self._require_reset()
         self.step_count += 1
  

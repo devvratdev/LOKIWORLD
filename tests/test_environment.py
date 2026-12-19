@@ -5,9 +5,12 @@ Run from the repository root (standard library only, no extra packages):
     python -m unittest discover -s tests -v
 """
 import json
+import os
 import random
 import sys
+import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +23,7 @@ from env.env import BASE_SLIPPAGE_BPS, TradingEnv  # noqa: E402
 from env.verifier import verify, verify_detailed  # noqa: E402
 from harness.agents import MockClient, run_noop, run_oracle  # noqa: E402
 from harness.env import Env, PASS_SCORE  # noqa: E402
+from harness.run import main, new_run_dir  # noqa: E402
 from harness.runner import Limits, run_episode  # noqa: E402
 from harness.tasks import TASKS, build_task  # noqa: E402
 from harness.tools import check_args  # noqa: E402
@@ -225,6 +229,20 @@ class HarnessTests(unittest.TestCase):
             out = run_episode(env, task_id, None, MockClient("idle"), "", Limits(), _NullLog())
             self.assertEqual(out["termination"], "failure", task_id)
             self.assertEqual(out["reward"]["total"], 0.0, task_id)
+
+
+class RunConfigTests(unittest.TestCase):
+    def test_runs_started_in_the_same_second_get_separate_log_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = new_run_dir(tmp, "20260101-000000")
+            second = new_run_dir(tmp, "20260101-000000")
+            self.assertNotEqual(first, second)
+            self.assertTrue(first.is_dir() and second.is_dir())
+
+    def test_bad_run_limits_are_configuration_errors(self):
+        for name, raw in (("MAX_STEPS", "abc"), ("MAX_STEPS", "0"), ("MAX_SECONDS", "1.5")):
+            with mock.patch.dict(os.environ, {name: raw}), mock.patch("builtins.print"):
+                self.assertEqual(main(), 3, (name, raw))
 
 
 if __name__ == "__main__":

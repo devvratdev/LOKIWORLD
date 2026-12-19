@@ -37,6 +37,33 @@ def setting(name, default=""):
     return os.environ.get(name, default) or default
  
  
+def positive_int(name, default):
+    """Integer setting that must be > 0; anything else is a configuration error (exit 3)."""
+    raw = setting(name, default).strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive integer, got '{raw}'") from None
+    if value <= 0:
+        raise ValueError(f"{name} must be a positive integer, got '{raw}'")
+    return value
+
+
+def new_run_dir(root, run_id):
+    """Create logs/<run_id>, or <run_id>-2, -3, ... when a run started in the same second has it.
+
+    Two runs sharing one folder would append to the same gate.jsonl and overwrite gate.json.
+    """
+    out, n = Path(root) / run_id, 1
+    while True:
+        try:
+            out.mkdir(parents=True)
+            return out
+        except FileExistsError:
+            n += 1
+            out = Path(root) / f"{run_id}-{n}"
+
+
 def run_gate(env, task_ids, seed, log_path):
     """Oracle first, then no-op, for each task. Returns (passed, rows)."""
     log = JsonlLog(log_path)
@@ -96,9 +123,11 @@ def main():
     model, api_key, base_url = setting("MODEL", "mock/solver"), setting("API_KEY"), setting("BASE_URL") or None
     task_id, mode = setting("TASK_ID", DEMO_TASK), setting("MODE", "full")
     run_id = time.strftime("%Y%m%d-%H%M%S")
-    out = Path("logs") / run_id
-    out.mkdir(parents=True, exist_ok=True)
-    limits = Limits(max_steps=int(setting("MAX_STEPS", "40")), max_seconds=int(setting("MAX_SECONDS", "600")))
+    try:
+        limits = Limits(max_steps=positive_int("MAX_STEPS", "40"), max_seconds=positive_int("MAX_SECONDS", "600"))
+    except ValueError as exc:
+        print(f"configuration error: {exc}")
+        return 3
  
     try:
         override = setting("SEED_OVERRIDE").strip()
@@ -124,6 +153,8 @@ def main():
     except ValueError as exc:
         print(f"configuration error: {exc}")
         return 3
+    out = new_run_dir("logs", run_id)         # created only once the configuration is valid
+    run_id = out.name
     if append_info:
         (out / "append.txt").write_text(append_text, encoding="utf-8")
         print(f"extra instructions: {append_info['file']}  {append_info['chars']} chars  "
