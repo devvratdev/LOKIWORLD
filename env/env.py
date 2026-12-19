@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import random
 from typing import Any, Dict, List, Optional
  
@@ -43,8 +44,9 @@ class TradingEnv:
         self.holdings: int = INITIAL_HOLDINGS
         self.order_book: Dict[str, List[Dict[str, float]]] = {"bids": [], "asks": []}
  
-        # Resting limit orders (placeholder bookkeeping; deliberately kept out
-        # of the hashed state, which covers only the core simulation state).
+        # Resting limit orders: the unfilled remainder of a limit order is
+        # recorded here and can be cancelled, but it is never matched later.
+        # It is part of get_state(), so it is covered by the state hash.
         self._resting_orders: Dict[int, Dict[str, Any]] = {}
         self._next_order_id: int = 1
         self._initialized: bool = False
@@ -80,38 +82,42 @@ class TradingEnv:
     # Reset
     # ------------------------------------------------------------------ #
     def reset(self, seed: int) -> Dict[str, Any]:
-        """Seed ``random``, rebuild the initial state, return state + hash."""
-        random.seed(seed)
+        """Seed a private RNG, rebuild the initial state, return state + hash.
+
+        The RNG is local to this call, so resetting never disturbs the global
+        ``random`` module (it draws the same sequence ``random.seed(seed)`` would).
+        """
+        rng = random.Random(seed)
  
         self.step_count = 0
         self.cash = INITIAL_CASH
         self.holdings = INITIAL_HOLDINGS
         self._resting_orders = {}
         self._next_order_id = 1
-        self.order_book = self._generate_order_book()
+        self.order_book = self._generate_order_book(rng)
         self._initialized = True
  
         state = self.get_state()
         return {"state": state, "state_hash": self.hash_state(state)}
  
     @staticmethod
-    def _generate_order_book() -> Dict[str, List[Dict[str, float]]]:
+    def _generate_order_book(rng: random.Random) -> Dict[str, List[Dict[str, float]]]:
         """Build a 5-level book around a seeded mid price."""
-        mid = round(random.uniform(*MID_PRICE_RANGE), 2)
+        mid = round(rng.uniform(*MID_PRICE_RANGE), 2)
         best_bid = round(mid - HALF_SPREAD, 2)
         best_ask = round(mid + HALF_SPREAD, 2)
  
         bids = [
             {
                 "price": round(best_bid - i * TICK_SIZE, 2),
-                "quantity": random.randint(*LEVEL_QTY_RANGE),
+                "quantity": rng.randint(*LEVEL_QTY_RANGE),
             }
             for i in range(BOOK_LEVELS)
         ]
         asks = [
             {
                 "price": round(best_ask + i * TICK_SIZE, 2),
-                "quantity": random.randint(*LEVEL_QTY_RANGE),
+                "quantity": rng.randint(*LEVEL_QTY_RANGE),
             }
             for i in range(BOOK_LEVELS)
         ]
@@ -136,7 +142,8 @@ class TradingEnv:
         ``price=None`` submits a market order (any unfilled remainder is
         discarded). A numeric ``price`` submits a limit order that is matched
         against the *slipped* execution price; any unfilled remainder is
-        recorded as a resting order (placeholder, not matched later).
+        recorded as a resting order (it can be cancelled but is never matched
+        later). Every call, including a rejected one, counts as one step.
         Shorting is not allowed and buys are capped by available cash.
         """
         self._require_reset()
@@ -327,6 +334,9 @@ class TradingEnv:
         if value is None or isinstance(value, bool):
             return None
         if isinstance(value, (int, float)):
-            return float(value)
+            out = float(value)
+            # NaN would compare false against every execution price and act
+            # like a market order; infinities are not prices either.
+            return out if math.isfinite(out) else None
         return None
  

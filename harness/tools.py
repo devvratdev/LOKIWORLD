@@ -3,6 +3,8 @@
 The four trading tools come straight from env/tools.py. The harness only adds `finish`,
 which lets the model end the episode itself.
 """
+import math
+
 from env.tools import TOOLS as ENV_TOOLS
  
 FINISH_TOOL = {
@@ -44,6 +46,8 @@ def _check_value(key, value, schema):
         return f"argument '{key}' must be of type {' or '.join(types)}"
     if "enum" in schema and value not in schema["enum"]:
         return f"argument '{key}' must be one of {schema['enum']}"
+    if isinstance(value, float) and not math.isfinite(value):
+        return f"argument '{key}' must be a finite number"
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         if "minimum" in schema and value < schema["minimum"]:
             return f"argument '{key}' must be >= {schema['minimum']}"

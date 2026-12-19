@@ -32,7 +32,8 @@ final_state
 Reward design
 -------------
 * All criteria met                          -> 1.0
-* No agent step taken (and not all met)     -> 0.0
+* No agent step taken, or no shares traded
+  by the agent (and not all met)            -> 0.0
 * Otherwise every criterion earns a score in [0, 1]:
     - passed                                -> 1.0
     - missed "budget" criteria (<=, <)      -> decays linearly to 0 as the metric
@@ -241,7 +242,10 @@ def _replay_arrival_mid(seed: Any) -> Optional[float]:
         return None
     saved_state = random.getstate()
     try:
-        from env import TradingEnv  # local import: the verifier works without it
+        try:  # local import: the verifier works without it
+            from env.env import TradingEnv  # imported as part of the env package
+        except ImportError:
+            from env import TradingEnv  # run from inside env/
  
         reset = TradingEnv().reset(seed)
         return _book_mid(reset["state"]["order_book"])
@@ -507,8 +511,11 @@ def verify_detailed(
  
     if all_passed:
         reward = 1.0
-    elif episode.agent_steps == 0:
-        reward = 0.0  # no attempt was made
+    elif episode.agent_steps == 0 or not (episode.buy_fills or episode.sell_fills):
+        # No attempt, or only steps that traded nothing (rejected orders,
+        # cancels). Criteria such as "finish flat" are met trivially by an
+        # agent that never trades, so they must not earn partial credit.
+        reward = 0.0
     else:
         total_weight = sum(r["weight"] for r in results)
         weighted = sum(r["weight"] * r["score"] for r in results) / total_weight

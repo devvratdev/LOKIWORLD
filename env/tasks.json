@@ -94,7 +94,7 @@
       "reference": {
         "arrival_mid": 105.87,
         "single_market_order": {
-          "implementation_shortfall_usd": 75.85,
+          "implementation_shortfall_usd": 75.87,
           "agent_steps": 1,
           "passes": false
         },
@@ -146,7 +146,7 @@
       "reference": {
         "arrival_mid": 94.72,
         "single_market_order": {
-          "implementation_shortfall_usd": 141.92,
+          "implementation_shortfall_usd": 141.93,
           "max_fill_price_over_arrival_mid": 0.2664,
           "agent_steps": 1,
           "passes": false

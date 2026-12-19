@@ -36,8 +36,8 @@ services:
       API_KEY: ${API_KEY:-}
       BASE_URL: ${BASE_URL:-}
       MAX_TOKENS: ${MAX_TOKENS:-}
-      TASK_ID: ${TASK_ID:-slugify}
-      SEED: ${SEED:-0}
+      TASK_ID: ${TASK_ID:-demo_task}
+      SEED_OVERRIDE: ${SEED_OVERRIDE:-}
       MODE: ${MODE:-full}
       APPEND_FILE: ${APPEND_FILE:-}
       SANDBOX_URL: http://sandbox:8000

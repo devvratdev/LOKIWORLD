@@ -29,10 +29,14 @@ from __future__ import annotations
  
 from typing import Any, Callable, Dict, List, Optional
  
-try:  # keep the limit-price guard in sync with the environment's slippage model
-    from env import BASE_SLIPPAGE_BPS
-except ImportError:  # pragma: no cover - standalone fallback
-    BASE_SLIPPAGE_BPS = 1.0
+# Keep the limit-price guard in sync with the environment's slippage model.
+try:  # imported as part of the env package (the harness)
+    from env.env import BASE_SLIPPAGE_BPS
+except ImportError:
+    try:  # run from inside env/ (python reference.py)
+        from env import BASE_SLIPPAGE_BPS
+    except ImportError:  # pragma: no cover - standalone fallback
+        BASE_SLIPPAGE_BPS = 1.0
  
 PRICE_DECIMALS = 4
 LIMIT_BUFFER = 0.0001     # absorbs float rounding in the slipped execution price
